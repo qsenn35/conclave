@@ -22,8 +22,9 @@
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body, #root { height: 100%; }
-/* The visible height, which on phones excludes the browser's own bars and shrinks for the keyboard. */
-#root { height: 100dvh; }
+/* Pinned to the viewport rather than sized by a height unit: in an installed app (iOS above all)
+   100dvh and the body's 100% can disagree, which pushed the bottom bars down or clipped them. */
+#root { position: fixed; inset: 0; height: auto; overflow: hidden; }
 body {
   background: var(--g2);
   color: var(--g7);
@@ -206,7 +207,8 @@ dialog {
 dialog.wide { width: min(640px, calc(100vw - 32px)); }
 dialog::backdrop { background: rgb(0 0 0 / 0.6); }
 dialog .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
-.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--g4); overflow-x: auto; scrollbar-width: none; flex: none; }
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--g4); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; flex: none; }
+.tabs::-webkit-scrollbar { display: none; }
 .tab { white-space: nowrap; flex: none; padding: 8px 12px; border: none; background: none; color: var(--g6); cursor: pointer; border-bottom: 2px solid transparent; }
 .tab.selected { color: var(--g8); border-color: var(--g8); }
 .qr { width: 200px; height: 200px; align-self: center; border-radius: 8px; overflow: hidden; }
@@ -220,10 +222,13 @@ dialog .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top
 .toast { max-width: 360px; padding: 10px 14px; border-radius: var(--radius); background: var(--g4); color: var(--g8); box-shadow: 0 6px 24px rgb(0 0 0 / 0.35); pointer-events: auto; }
 
 .onboarding {
-  height: 100%; display: grid; place-items: center; overflow-y: auto; padding: 24px;
+  height: 100%; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; overflow-y: auto; padding: 24px;
   padding: max(24px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
 }
 .card { width: min(420px, 100%); background: var(--g3); border-radius: 12px; padding: 24px; }
+/* The two secondary buttons stack when they don't fit side by side. */
+.card .row { flex-wrap: wrap; }
+.card .row .button { flex: 1 1 auto; }
 
 /* ---------- Touch screens ---------- */
 
@@ -290,6 +295,9 @@ dialog .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top
     padding: 20px max(16px, env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
   }
   dialog .actions { justify-content: stretch; }
+  /* Tabs share the width instead of scrolling off the side. */
+  .tabs { gap: 0; overflow: visible; }
+  .tab { flex: 1 1 0; min-width: 0; white-space: normal; text-align: center; padding: 10px 4px; line-height: 1.2; }
   dialog .actions .button { flex: 1; }
 
   .toasts { left: 8px; right: 8px; bottom: auto; top: calc(8px + env(safe-area-inset-top)); }
