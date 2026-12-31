@@ -25,6 +25,9 @@ html, body, #root { height: 100%; }
 /* Pinned to the viewport rather than sized by a height unit: in an installed app (iOS above all)
    100dvh and the body's 100% can disagree, which pushed the bottom bars down or clipped them. */
 #root { position: fixed; inset: 0; height: auto; overflow: hidden; }
+/* Installed on iOS: the screen's height, set in main.tsx, since the viewport iOS reports can fall short. */
+html.ios-app, html.ios-app body { background: var(--g0); }
+html.ios-app #root { bottom: auto; height: var(--app-height, 100%); }
 body {
   background: var(--g2);
   color: var(--g7);
