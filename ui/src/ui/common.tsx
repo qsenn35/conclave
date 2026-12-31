@@ -4,6 +4,12 @@ import { type JSX, Show, createSignal, onMount } from "solid-js";
 import { Portal } from "solid-js/web";
 import { Icon, type IconName } from "./icons";
 
+/** True on a narrow screen, where one pane shows at a time. Keep in step with the breakpoint in styles.css. */
+const narrow = matchMedia("(max-width: 760px)");
+const [mobile, setMobile] = createSignal(narrow.matches);
+narrow.addEventListener("change", (e) => setMobile(e.matches));
+export { mobile };
+
 /** A steady colour per name, so people are easy to tell apart. */
 function hue(text: string): number {
   let h = 0;

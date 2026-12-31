@@ -4,7 +4,7 @@ import { For, Show, createEffect, createMemo, on, onCleanup, onMount } from "sol
 import { act } from "../core/client";
 import type { Message } from "../core/types";
 import { attempt, state } from "../store";
-import { Avatar, IconButton, when } from "./common";
+import { Avatar, IconButton, mobile, when } from "./common";
 import { Icon } from "./icons";
 import { confirmDelete } from "./dialogs";
 
@@ -71,6 +71,7 @@ function Row(props: { message: Message; first: boolean }) {
 
 export function Chat(props: { name: string }) {
   let log!: HTMLDivElement;
+  let box!: HTMLTextAreaElement;
   let atBottom = true;
   const messages = () => state.chat.messages;
 
@@ -149,11 +150,14 @@ export function Chat(props: { name: string }) {
       </div>
       <div class="composer">
         <textarea
+          ref={box}
           rows={1}
           placeholder={`Message #${props.name}`}
           maxLength={4000}
+          // A phone keyboard has no Shift+Enter, so there Enter starts a new line and the button sends.
+          enterkeyhint={mobile() ? "enter" : "send"}
           onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+            if (e.key === "Enter" && !e.shiftKey && !e.isComposing && !mobile()) {
               e.preventDefault();
               send(e.currentTarget);
             }
@@ -165,6 +169,16 @@ export function Chat(props: { name: string }) {
             box.style.height = `${box.scrollHeight + 2}px`;
           }}
         />
+        <button
+          class="icon-button send"
+          title="Send"
+          aria-label="Send"
+          // Keeps the focus, and so the keyboard, in the box.
+          onPointerDown={(e) => e.preventDefault()}
+          onClick={() => send(box)}
+        >
+          <Icon name="send" />
+        </button>
       </div>
     </div>
   );

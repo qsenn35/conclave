@@ -47,6 +47,8 @@ export function App() {
     const root = document.documentElement;
     root.dataset.theme = state.settings?.theme ?? "dark";
     root.dataset.size = state.settings?.text_size ?? "normal";
+    // The phone's status bar and the installed app's title bar match the theme (--g0).
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", root.dataset.theme === "light" ? "#e3e3e3" : "#0f0f0f");
   });
   createEffect(on(() => state.loaded, (loaded) => loaded && followHash()));
 

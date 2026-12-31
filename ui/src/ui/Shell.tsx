@@ -1,12 +1,13 @@
 // The signed-in app: servers down the left, then channels, then the open channel and its members.
+// On a phone one pane shows at a time: the servers and channels, or the open channel.
 
-import { For, Match, Show, Switch, createMemo, createSignal } from "solid-js";
+import { For, Match, Show, Switch, createEffect, createMemo, createSignal, onCleanup } from "solid-js";
 import { act } from "../core/client";
 import type { ChannelItem, ChannelKind, ServerView } from "../core/types";
 import * as call from "../media/call";
 import { state } from "../store";
 import { Chat } from "./Chat";
-import { Avatar, IconButton } from "./common";
+import { Avatar, IconButton, mobile } from "./common";
 import { createServer, editChannel, invite, joinServer, leaveServer, renameServer } from "./dialogs";
 import { Icon } from "./icons";
 import { Members } from "./Members";
@@ -14,6 +15,23 @@ import { openSettings } from "./Settings";
 import { VoiceRoom, share, stopSharing } from "./VoiceRoom";
 
 const select = (index: number | null, channel: string | null = null) => act({ type: "select", index, channel });
+
+// Which pane a phone shows. Opening a channel adds a history entry, so the back gesture returns to the list.
+type Pane = "nav" | "main";
+const [pane, setPane] = createSignal<Pane>("nav");
+const HISTORY_KEY = "conclavePane";
+
+function showMain() {
+  if (pane() === "main") return;
+  setPane("main");
+  if (mobile()) history.pushState({ [HISTORY_KEY]: "main" }, "");
+}
+
+function showNav() {
+  if (pane() === "nav") return;
+  if (history.state?.[HISTORY_KEY] === "main") history.back();
+  else setPane("nav");
+}
 
 function Rail() {
   return (
@@ -44,6 +62,7 @@ function ChannelRow(props: { server: ServerView; channel: ChannelItem }) {
   const canEdit = () => props.server.can.includes("channels");
   const open = () => {
     void select(props.server.index, props.channel.id);
+    showMain();
     if (props.channel.kind === "voice" && state.voice?.channel !== props.channel.id) {
       void act({ type: "joinVoice", index: props.server.index, channel: props.channel.id });
     }
@@ -155,10 +174,40 @@ function MeBar() {
   );
 }
 
+function NoServers() {
+  return (
+    <div class="empty">
+      <div class="col">
+        <h2>No servers yet</h2>
+        <p class="muted">Create a server for your friends, or join one with an invite.</p>
+        <div class="row wrap">
+          <button class="button primary" onClick={createServer}>
+            Create server
+          </button>
+          <button class="button" onClick={joinServer}>
+            Join server
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function Sidebar() {
   return (
     <div class="sidebar">
-      <Show when={state.server} fallback={<div class="sidebar-head">Conclave</div>}>
+      <Show
+        when={state.server}
+        fallback={
+          <>
+            <div class="sidebar-head">Conclave</div>
+            {/* On a phone the main pane isn't beside the list, so its prompt shows here. */}
+            <Show when={mobile()} fallback={<div class="grow" />}>
+              <NoServers />
+            </Show>
+          </>
+        }
+      >
         {(server) => (
           <>
             <div class="sidebar-head">
@@ -176,7 +225,14 @@ function Sidebar() {
                 Confirming membership… messages you send wait until then.
               </div>
             </Show>
-            <Show when={server().access === "member"}>
+            <Show
+              when={server().access === "member"}
+              fallback={
+                <Show when={mobile()} fallback={<div class="grow" />}>
+                  <Outside server={server()} />
+                </Show>
+              }
+            >
               <Channels server={server()} />
             </Show>
           </>
@@ -215,32 +271,19 @@ function Outside(props: { server: ServerView }) {
 
 function Main() {
   const [showMembers, setShowMembers] = createSignal(innerWidth > 1000);
+  // On a phone the member list covers the channel, so going back to the list closes it.
+  createEffect(() => mobile() && pane() === "nav" && setShowMembers(false));
   const channel = createMemo(() => state.server?.channels.find((c) => c.id === state.server?.channel));
   return (
     <main class="main">
-      <Show
-        when={state.server}
-        fallback={
-          <div class="empty">
-            <div class="col">
-              <h2>No servers yet</h2>
-              <p class="muted">Create a server for your friends, or join one with an invite.</p>
-              <div class="row">
-                <button class="button primary" onClick={createServer}>
-                  Create server
-                </button>
-                <button class="button" onClick={joinServer}>
-                  Join server
-                </button>
-              </div>
-            </div>
-          </div>
-        }
-      >
+      <Show when={state.server} fallback={<NoServers />}>
         {(server) => (
           <Show when={server().access === "member"} fallback={<Outside server={server()} />}>
             <div class="main-head">
-              <Show when={channel()}>
+              <Show when={mobile()}>
+                <IconButton class="back" icon="back" label="Back to channels" onClick={showNav} />
+              </Show>
+              <Show when={channel()} fallback={<span class="grow" />}>
                 {(c) => (
                   <>
                     <Icon name={c().kind === "text" ? "hash" : "volume"} />
@@ -248,7 +291,12 @@ function Main() {
                   </>
                 )}
               </Show>
-              <IconButton icon="people" label={showMembers() ? "Hide members" : "Show members"} onClick={() => setShowMembers((v) => !v)} />
+              <IconButton
+                icon="people"
+                label={showMembers() ? "Hide members" : "Show members"}
+                class={showMembers() ? "active" : ""}
+                onClick={() => setShowMembers((v) => !v)}
+              />
             </div>
             <div class="content">
               <Switch fallback={<div class="empty muted">No channels yet.</div>}>
@@ -267,10 +315,19 @@ function Main() {
 }
 
 export function Shell() {
+  const onPop = () => setPane("nav");
+  addEventListener("popstate", onPop);
+  onCleanup(() => removeEventListener("popstate", onPop));
+  // Leaving the open server, or being put out of it, goes back to the list.
+  createEffect(() => {
+    if (pane() === "main" && state.server?.access !== "member") showNav();
+  });
   return (
-    <div class="shell">
-      <Rail />
-      <Sidebar />
+    <div class="shell" classList={{ mobile: mobile(), "pane-nav": pane() === "nav", "pane-main": pane() === "main" }}>
+      <div class="nav">
+        <Rail />
+        <Sidebar />
+      </div>
       <Main />
     </div>
   );

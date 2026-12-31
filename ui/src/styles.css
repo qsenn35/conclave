@@ -22,12 +22,16 @@
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body, #root { height: 100%; }
+/* The visible height, which on phones excludes the browser's own bars and shrinks for the keyboard. */
+#root { height: 100dvh; }
 body {
   background: var(--g2);
   color: var(--g7);
   font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   overflow: hidden;
   -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
 }
 button, input, textarea, select { font: inherit; color: inherit; }
 svg { display: block; flex: none; }
@@ -38,6 +42,7 @@ h2 { font-size: 18px; color: var(--g8); }
 .danger-text { color: var(--danger); }
 .grow { flex: 1; min-width: 0; }
 .row { display: flex; align-items: center; gap: 8px; }
+.row.wrap, dialog .row, dialog .actions { flex-wrap: wrap; }
 .col { display: flex; flex-direction: column; gap: 12px; }
 .ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
@@ -61,6 +66,7 @@ h2 { font-size: 18px; color: var(--g8); }
 }
 .icon-button:hover { background: var(--g3); color: var(--g8); }
 .icon-button.on { color: var(--danger); }
+.icon-button.active { color: var(--g8); }
 
 input[type="text"], input[type="password"], input:not([type]), textarea, select {
   width: 100%; padding: 7px 10px; border-radius: 6px;
@@ -77,6 +83,7 @@ label.check { display: flex; align-items: center; gap: 8px; cursor: pointer; }
 /* ---------- Layout ---------- */
 
 .shell { display: flex; height: 100%; }
+.nav { display: flex; flex: none; min-height: 0; }
 .rail {
   width: 72px; flex: none; background: var(--g0); padding: 12px 0;
   display: flex; flex-direction: column; align-items: center; gap: 8px; overflow-y: auto;
@@ -124,7 +131,7 @@ label.check { display: flex; align-items: center; gap: 8px; cursor: pointer; }
   height: 48px; flex: none; padding: 0 8px 0 16px; border-bottom: 1px solid var(--g0);
   display: flex; align-items: center; gap: 8px; font-weight: 700; color: var(--g8);
 }
-.content { flex: 1; min-height: 0; display: flex; }
+.content { flex: 1; min-height: 0; display: flex; position: relative; }
 .empty { flex: 1; display: grid; place-items: center; text-align: center; padding: 24px; }
 .empty .col { align-items: center; max-width: 420px; }
 
@@ -152,6 +159,8 @@ label.check { display: flex; align-items: center; gap: 8px; cursor: pointer; }
 .compact .message.first { margin-top: 4px; }
 .compact .message .gutter { display: none; }
 .composer { flex: none; padding: 0 16px 20px; }
+.composer { display: flex; align-items: flex-end; gap: 8px; }
+.composer .send { display: none; flex: none; }
 .composer textarea { padding: 11px 14px; border-radius: var(--radius); background: var(--g3); border-color: var(--g3); font-size: var(--text); max-height: 40vh; }
 
 .avatar {
@@ -191,13 +200,14 @@ label.check { display: flex; align-items: center; gap: 8px; cursor: pointer; }
 
 dialog {
   margin: auto; border: none; border-radius: 12px; background: var(--g3); color: var(--g7);
-  width: min(460px, calc(100vw - 32px)); max-height: calc(100vh - 32px); padding: 20px;
+  width: min(460px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); padding: 20px;
+  overflow-y: auto; overscroll-behavior: contain;
 }
 dialog.wide { width: min(640px, calc(100vw - 32px)); }
 dialog::backdrop { background: rgb(0 0 0 / 0.6); }
 dialog .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
-.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--g4); }
-.tab { padding: 8px 12px; border: none; background: none; color: var(--g6); cursor: pointer; border-bottom: 2px solid transparent; }
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--g4); overflow-x: auto; scrollbar-width: none; flex: none; }
+.tab { white-space: nowrap; flex: none; padding: 8px 12px; border: none; background: none; color: var(--g6); cursor: pointer; border-bottom: 2px solid transparent; }
 .tab.selected { color: var(--g8); border-color: var(--g8); }
 .qr { width: 200px; height: 200px; align-self: center; border-radius: 8px; overflow: hidden; }
 .code { font-family: ui-monospace, Consolas, monospace; font-size: 12px; word-break: break-all; padding: 8px; background: var(--g0); border-radius: 6px; user-select: all; }
@@ -209,5 +219,81 @@ dialog .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top
 .toasts { position: fixed; right: 16px; bottom: 16px; display: flex; flex-direction: column; gap: 8px; z-index: 10; pointer-events: none; }
 .toast { max-width: 360px; padding: 10px 14px; border-radius: var(--radius); background: var(--g4); color: var(--g8); box-shadow: 0 6px 24px rgb(0 0 0 / 0.35); pointer-events: auto; }
 
-.onboarding { height: 100%; display: grid; place-items: center; overflow-y: auto; padding: 24px; }
+.onboarding {
+  height: 100%; display: grid; place-items: center; overflow-y: auto; padding: 24px;
+  padding: max(24px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+}
 .card { width: min(420px, 100%); background: var(--g3); border-radius: 12px; padding: 24px; }
+
+/* ---------- Touch screens ---------- */
+
+/* Nothing to hover over, so what hover reveals is always there, and targets are finger-sized. */
+@media (hover: none) {
+  .channel .edit { visibility: visible; }
+  .message .delete { visibility: visible; opacity: 0.45; }
+  .message:hover { background: none; }
+}
+@media (pointer: coarse) {
+  .button { height: 40px; padding: 0 14px; }
+  .icon-button { width: 40px; height: 40px; }
+  .section-title .icon-button, .channel .edit, .message .delete { width: 32px; height: 32px; }
+  .channel { height: 42px; }
+  .tab { padding: 10px 14px; }
+  label.check { min-height: 36px; }
+  label.check input { width: 20px; height: 20px; }
+  /* Under 16px, iOS zooms the page into a field when it's focused. */
+  input[type="text"], input[type="password"], input:not([type]), textarea, select { font-size: max(16px, 1em); }
+  .composer textarea { font-size: max(16px, var(--text)); }
+}
+
+/* ---------- Phones ---------- */
+
+/* Keep in step with `mobile` in ui/common.tsx. */
+@media (max-width: 760px) {
+  .shell {
+    background: var(--g0);
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+  }
+  /* One pane at a time: the servers and channels, or the open channel. */
+  .shell.pane-nav .main, .shell.pane-main .nav { display: none; }
+  .nav { flex: 1; min-width: 0; }
+  .sidebar { flex: 1; width: auto; min-width: 0; border-radius: 12px 0 0 0; }
+  .rail { padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+  .me-bar { height: auto; min-height: 56px; padding-bottom: env(safe-area-inset-bottom); }
+  .main-head { padding: 0 4px; gap: 4px; }
+  .main-head .back { margin-right: 2px; }
+
+  .log { padding: 8px 12px; }
+  .message { gap: 10px; }
+  .message .gutter { width: 36px; }
+  .message .gutter .avatar { width: 36px !important; height: 36px !important; }
+  .composer { padding: 0 8px calc(8px + env(safe-area-inset-bottom)); }
+  .composer .send { display: inline-grid; width: 44px; height: 44px; border-radius: var(--radius); background: var(--g3); color: var(--g8); }
+
+  /* The member list covers the channel rather than squeezing it. */
+  .members { position: absolute; inset: 0; width: auto; z-index: 2; padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
+
+  .voice-room { padding: 16px 12px calc(16px + env(safe-area-inset-bottom)); gap: 16px; }
+  .voice-room > .row { flex-wrap: wrap; justify-content: center; }
+  .tiles { gap: 8px; width: 100%; }
+  .tile { width: calc(50% - 4px); height: 110px; }
+  .tile .ellipsis { max-width: 100% !important; padding: 0 8px; }
+  .screen video { max-height: 50dvh; }
+
+  .empty { padding: 24px 16px; }
+  .empty .col { max-width: 100%; }
+
+  /* Dialogs sit at the bottom, near the thumb, and use the width. */
+  dialog, dialog.wide {
+    width: 100%; max-width: 100%; margin: auto 0 0; border-radius: 16px 16px 0 0;
+    max-height: calc(100dvh - env(safe-area-inset-top) - 24px);
+    padding: 20px max(16px, env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  }
+  dialog .actions { justify-content: stretch; }
+  dialog .actions .button { flex: 1; }
+
+  .toasts { left: 8px; right: 8px; bottom: auto; top: calc(8px + env(safe-area-inset-top)); }
+  .toast { max-width: none; }
+  .card { padding: 20px; }
+  h1 { font-size: 22px; }
+}
