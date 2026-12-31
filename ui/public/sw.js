@@ -45,6 +45,8 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET" || url.origin !== location.origin) return;
   const scope = new URL(self.registration.scope);
   if (!url.pathname.startsWith(scope.pathname)) return;
+  // A diagnostic page of its own, not the app: never stored as the app's page.
+  if (url.pathname.endsWith("/viewport-test.html")) return;
 
   if (request.mode === "navigate") {
     // Any page in scope is the app, whatever its hash; keep one copy of it.

@@ -1,0 +1,85 @@
+<!doctype html>
+<!--
+  A test page for the band iOS leaves across the bottom of a home-screen app (WebKit bug 301108).
+  No desktop browser reproduces it: open this page in Safari on the iPhone, Share → Add to Home Screen,
+  and launch it from there, upright. Anything red is the page background showing below the app.
+  It links no manifest, so iOS installs this page itself rather than the app.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Viewport test" />
+    <title>Viewport test</title>
+    <style>
+      * { box-sizing: border-box; margin: 0; }
+      html { background: #e33; }
+      html, body { height: 100%; height: 100dvh; overflow: hidden; }
+      /* The fix the app uses, in styles.css. */
+      html.fixed, html.fixed body { height: min(100vh, calc(100dvh + env(safe-area-inset-top))); overflow: visible; }
+      body { font: 15px/1.4 -apple-system, system-ui, sans-serif; color: #eee; }
+      #app {
+        height: 100%; display: flex; flex-direction: column; background: #1d1d1d;
+        padding: env(safe-area-inset-top) 16px 0;
+      }
+      main { flex: 1; overflow: auto; padding: 16px 0; }
+      table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+      td { padding: 3px 0; border-bottom: 1px solid #333; }
+      td:last-child { text-align: right; }
+      button { font: inherit; padding: 10px 14px; border-radius: 8px; border: none; background: #eee; color: #111; }
+      footer { background: #0f0f0f; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); margin: 0 -16px; text-align: center; }
+      .probe { position: absolute; visibility: hidden; top: 0; width: 1px; }
+    </style>
+  </head>
+  <body>
+    <div id="app">
+      <main>
+        <p style="margin-bottom: 12px">
+          Red at the bottom is the band. The bar below should sit on the bottom edge.
+        </p>
+        <p style="margin-bottom: 12px"><button id="toggle"></button></p>
+        <table id="out"></table>
+      </main>
+      <footer>Bottom bar</footer>
+    </div>
+    <div class="probe" id="vh" style="height: 100vh"></div>
+    <div class="probe" id="dvh" style="height: 100dvh"></div>
+    <div class="probe" id="lvh" style="height: 100lvh"></div>
+    <div class="probe" id="svh" style="height: 100svh"></div>
+    <div class="probe" id="top" style="height: env(safe-area-inset-top)"></div>
+    <div class="probe" id="bottom" style="height: env(safe-area-inset-bottom)"></div>
+    <script>
+      const root = document.documentElement;
+      if (localStorage.getItem("viewport-test") !== "old") root.classList.add("fixed");
+      const toggle = document.getElementById("toggle");
+      toggle.onclick = () => {
+        localStorage.setItem("viewport-test", root.classList.contains("fixed") ? "old" : "fixed");
+        location.reload();
+      };
+      toggle.textContent = root.classList.contains("fixed") ? "Using the fix: try the old sizing" : "Using the old sizing: try the fix";
+      const h = (id) => document.getElementById(id).getBoundingClientRect().height;
+      const mode = ["fullscreen", "standalone", "minimal-ui", "browser"].find((m) => matchMedia(`(display-mode: ${m})`).matches);
+      const show = () => {
+        const rows = {
+          "display-mode": mode,
+          "navigator.standalone": String(navigator.standalone),
+          "screen": `${screen.width} × ${screen.height}`,
+          "innerHeight": innerHeight,
+          "visualViewport": Math.round(visualViewport?.height ?? 0),
+          "clientHeight": root.clientHeight,
+          "html height": Math.round(root.getBoundingClientRect().height),
+          "app bottom edge": Math.round(document.getElementById("app").getBoundingClientRect().bottom),
+          "100vh": h("vh"), "100dvh": h("dvh"), "100lvh": h("lvh"), "100svh": h("svh"),
+          "safe area top": h("top"), "safe area bottom": h("bottom"),
+        };
+        document.getElementById("out").innerHTML = Object.entries(rows).map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join("");
+      };
+      show();
+      addEventListener("resize", show);
+      setInterval(show, 1000);
+    </script>
+  </body>
+</html>

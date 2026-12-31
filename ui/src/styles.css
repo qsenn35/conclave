@@ -21,13 +21,8 @@
 :root[data-size="large"] { --text: 18px; }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
-html, body, #root { height: 100%; }
-/* Pinned to the viewport rather than sized by a height unit: in an installed app (iOS above all)
-   100dvh and the body's 100% can disagree, which pushed the bottom bars down or clipped them. */
-#root { position: fixed; inset: 0; height: auto; overflow: hidden; }
-/* Installed on iOS: the screen's height, set in main.tsx, since the viewport iOS reports can fall short. */
-html.ios-app, html.ios-app body { background: var(--g0); }
-html.ios-app #root { bottom: auto; height: var(--app-height, 100%); }
+html, body { height: 100%; height: 100dvh; }
+#root { height: 100%; overflow: hidden; }
 body {
   background: var(--g2);
   color: var(--g7);
@@ -36,6 +31,19 @@ body {
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
   overscroll-behavior: none;
+}
+/* Installed to a home screen. iOS 26 opens such an app, under its see-through status bar, with a
+   viewport shorter than the screen by the status bar's height (WebKit bug 301108): 100dvh and
+   fixed elements stop short, and nothing is drawn below them, which left a band across the bottom.
+   A root 100vh tall reaches the bottom and makes iOS grow the viewport. The cap keeps it from
+   overshooting where 100vh reads too tall (an opaque status bar, WebKit bug 316008). Whatever band
+   is left shows the page background, so that's the bars' colour rather than the chat's. */
+@media (display-mode: standalone), (display-mode: fullscreen) {
+  html, body {
+    height: min(100vh, calc(100dvh + env(safe-area-inset-top)));
+    overflow: visible;
+  }
+  html { background: var(--g0); }
 }
 button, input, textarea, select { font: inherit; color: inherit; }
 svg { display: block; flex: none; }
