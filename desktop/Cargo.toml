@@ -1,0 +1,30 @@
+# Conclave on the desktop: the web app in the system webview (WebView2 on Windows, WebKit on macOS
+# and Linux). Everything runs in the page: the Rust core in a worker, WebRTC, voice and screens in
+# the browser engine. This is only the window. See ../README.md.
+[package]
+name = "conclave-desktop"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[[bin]]
+name = "conclave"
+path = "src/main.rs"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+# custom-protocol: serve the built ui/dist from inside the program, without the Tauri CLI.
+tauri = { version = "2", features = ["custom-protocol"] }
+
+# Its own workspace, apart from the core's wasm builds.
+[workspace]
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+strip = true
+panic = "abort"
+codegen-units = 1

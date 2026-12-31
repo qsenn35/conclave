@@ -1,0 +1,4 @@
+node_modules/
+dist/
+# Built from ../core by `npm run core`.
+src/core/pkg/

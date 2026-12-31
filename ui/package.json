@@ -1,0 +1,20 @@
+{
+  "name": "conclave-ui",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "core": "node scripts/core.mjs",
+    "dev": "node scripts/core.mjs --dev && vite",
+    "build": "node scripts/core.mjs && tsc --noEmit && vite build",
+    "check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "solid-js": "1.9.21"
+  },
+  "devDependencies": {
+    "binaryen": "134.0.0",
+    "typescript": "7.1.2",
+    "vite": "8.4.6",
+    "vite-plugin-solid": "2.11.17"
+  }
+}

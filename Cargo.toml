@@ -1,0 +1,24 @@
+[workspace]
+resolver = "3"
+members = ["core"]
+
+[profile.dev]
+opt-level = 1
+debug = "line-tables-only"
+
+# Dependencies are slow at opt-level 0, and the crypto is hot.
+[profile.dev.package."*"]
+opt-level = 2
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+
+# The core in the browser: fast, and as small as one codegen unit and full LTO make it.
+[profile.wasm]
+inherits = "release"
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+# Drops the names section too: the 440 KB of function names only show up in panic traces.
+strip = true

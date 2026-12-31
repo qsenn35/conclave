@@ -1,0 +1,46 @@
+[package]
+name = "conclave-core"
+version = "0.1.0"
+edition = "2024"
+description = "Conclave's state, rules and peer finding, for a browser worker"
+license = "MIT"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+anyhow = "1"
+log = "0.4"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+indexmap = "2"
+futures = { version = "0.3", default-features = false, features = ["std", "async-await"] }
+web-time = "1"
+
+# Identities (P-256 ECDSA), ids (SHA-256), and sealing messages (AES-GCM).
+p256 = { version = "0.13", features = ["ecdsa", "ecdh"] }
+hkdf = "0.12"
+unicode-security = "0.1"
+sha2 = "0.10"
+aes-gcm = "0.10"
+base64 = "0.22"
+rand_core = { version = "0.6", features = ["getrandom"] }
+getrandom = { version = "0.2", features = ["js"] }
+
+futures-timer = "3"
+
+[target.'cfg(target_family = "wasm")'.dependencies]
+wasm-bindgen = "0.2"
+wasm-bindgen-futures = "0.4"
+js-sys = "0.3"
+futures-timer = { version = "3", features = ["wasm-bindgen"] }
+web-sys = { version = "0.3", features = ["WebSocket", "MessageEvent", "RtcDataChannel", "RtcDataChannelState"] }
+serde-wasm-bindgen = "0.6"
+# Sign-in codes for other devices, drawn as SVG.
+qrcode = { version = "0.14", default-features = false }
+console_error_panic_hook = "0.1"
+console_log = "1"
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(getrandom_backend, values("wasm_js"))'] }

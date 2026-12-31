@@ -1,0 +1,11 @@
+# Build output
+/target/
+/desktop/target/
+/desktop/gen/
+node_modules/
+/ui/dist/
+# Generated from ../core by scripts/core.mjs.
+/ui/src/core/pkg/
+# Each person's own Claude Code settings.
+/.claude/settings.local.json
+/.claude
